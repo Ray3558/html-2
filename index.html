@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>向上攀登 - 樓梯冒險</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .game-container {
+            width: 400px;
+            height: 700px;
+            background: linear-gradient(to top, #87CEEB 0%, #4682B4 100%);
+            border: 4px solid #333;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .game-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .game-world {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .player {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: #FFD700;
+            border: 3px solid #FFA500;
+            border-radius: 50%;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: transform 0.1s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .stair {
+            position: absolute;
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+            border: 2px solid #654321;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .stair.moving {
+            background: linear-gradient(45deg, #9932CC, #8A2BE2);
+            animation: moveStair 3s linear infinite;
+        }
+
+        .stair.disappearing {
+            background: linear-gradient(45deg, #FF6347, #FF4500);
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes moveStair {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(50px); }
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .coin {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #FFD700;
+            border: 2px solid #FFA500;
+            border-radius: 50%;
+            animation: spin 2s linear infinite, float 1.5s ease-in-out infinite alternate;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            box-shadow: 0 2px 6px rgba(255,215,0,0.4);
+        }
+
+        .obstacle {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #FF4444;
+            border: 2px solid #CC0000;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 2px 6px rgba(255,68,68,0.4);
+        }
+
+        .obstacle.spike {
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            background: #FF0000;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-10px); }
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .restart-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .restart-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 14px;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .speed-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-weight: bold;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @media (max-width: 480px) {
+            .game-container {
+                width: 95vw;
+                height: 85vh;
+                max-width: 400px;
+            }
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.5);
+            }
+        }
+
+        @keyframes rippleExpand {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(4);
+            }
+        }
+
+        @keyframes achievementPop {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px) scale(0.8);
+            }
+            20% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0) scale(1.1);
+            }
+            30% {
+                transform: translateX(-50%) translateY(0) scale(1);
+            }
+            90% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px) scale(0.9);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-info">
+            <div>分數: <span id="score">0</span></div>
+            <div>高度: <span id="distance">0</span>m</div>
+        </div>
+        
+        <div class="speed-indicator">
+            速度: <span id="speed">1.0</span>x
+        </div>
+
+        <div class="game-world" id="gameWorld">
+            <div class="player" id="player">😊</div>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>遊戲結束！</h2>
+            <p>最終分數: <span id="finalScore">0</span></p>
+            <p>攀登高度: <span id="finalDistance">0</span>m</p>
+            <button class="restart-btn" onclick="restartGame()">重新開始</button>
+        </div>
+
+        <div class="controls-hint">
+            左右方向鍵移動，空白鍵跳躍<br>
+            向上攀登樓梯，避開障礙物收集金幣！
+        </div>
+    </div>
+
+    <script>
+        class DownStairGame {
+            constructor() {
+                this.gameWorld = document.getElementById('gameWorld');
+                this.player = document.getElementById('player');
+                this.scoreElement = document.getElementById('score');
+                this.distanceElement = document.getElementById('distance');
+                this.speedElement = document.getElementById('speed');
+                this.gameOverElement = document.getElementById('gameOver');
+                this.finalScoreElement = document.getElementById('finalScore');
+                this.finalDistanceElement = document.getElementById('finalDistance');
+                
+                this.playerPos = { x: 180, y: 630 };
+                this.playerVelocity = { x: 0, y: 0 };
+                this.score = 0;
+                this.distance = 0;
+                this.gameRunning = true;
+                this.gameSpeed = 1;
+                
+                this.stairs = [];
+                this.coins = [];
+                this.obstacles = [];
+                this.particles = [];
+                
+                this.gravity = 0.6;
+                this.jumpForce = -14;
+                this.onStair = false;
+                this.worldOffset = 0;
+                
+                this.keys = {};
+                this.touchStartX = 0;
+                this.touchStartY = 0;
+                
+                this.init();
+            }
+            
+            init() {
+                this.createInitialStairs();
+                this.setupControls();
+                this.gameLoop();
+                
+                // 初始位置
+                this.updatePlayerPosition();
+            }
+            
+            setupControls() {
+                // 鍵盤控制
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') {
+                        e.preventDefault();
+                    }
+                    
+                    // 空白鍵跳躍
